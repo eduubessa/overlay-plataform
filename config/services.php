@@ -54,4 +54,10 @@ return [
         'client_secret' => env('TWITCH_CLIENT_SECRET', null),
         'redirect_uri' => env('TWITCH_REDIRECT_URI', null),
     ],
+
+    'obs' => [
+        'port' => env('OBS_PORT', 4455),
+        'host' => env('OBS_HOST', 'localhost'),
+        'password' => env('OBS_PASSWORD', 'password')
+    ]
 ];

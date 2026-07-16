@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Scenes;
+namespace App\Http\Controllers\Scene;
 
 use App\Actions\SceneUpdateFocusModeAction;
 use App\Http\Controllers\Controller;

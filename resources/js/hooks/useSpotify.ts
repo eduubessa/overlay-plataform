@@ -1,4 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+type SpotifyAlbum = {
+    album_type: string;
+    artists: SpotifyArtist[];
+    images: { url: string; height: number; width: number }[];
+    name: string;
+    release_date: string;
+    release_date_precision: string;
+    total_tracks?: number;
+    type: string;
+};
+
+type SpotifyArtist = {
+    name: string;
+    type: string;
+};
 
 type SpotifyItem = {
     album: SpotifyAlbum;
@@ -11,23 +27,6 @@ type SpotifyItem = {
     type: string;
 };
 
-type SpotifyAlbum = {
-    album_type: string;
-    artists: SpotifyArtist[];
-    images: object[];
-    name: string;
-    release_date: string;
-    release_date_precision: string;
-    total_tracks?: number;
-    type: string;
-}
-
-type SpotifyArtist = {
-    name: string;
-    type: string;
-}
-
-
 export type SpotifyData = {
     item: SpotifyItem | null;
     track: string | null;
@@ -36,6 +35,13 @@ export type SpotifyData = {
     progress_ms: number;
     duration_ms: number;
     is_playing: boolean;
+};
+
+export type SpotifyControls = {
+    togglePlay: () => Promise<void>;
+    next: () => Promise<void>;
+    previous: () => Promise<void>;
+    isActioning: boolean;
 };
 
 const fallbackState: SpotifyData = {
@@ -50,7 +56,6 @@ const fallbackState: SpotifyData = {
 
 const normalizeSpotifyData = (data: SpotifyData | null): SpotifyData => {
     const item = data?.item ?? null;
-
     return {
         item,
         track: item?.name ?? null,
@@ -62,8 +67,25 @@ const normalizeSpotifyData = (data: SpotifyData | null): SpotifyData => {
     };
 };
 
-export function useSpotify() {
+const spotifyAction = async (action: string): Promise<void> => {
+    await fetch(`/widgets/spotify/${action}`, {
+        method: 'POST',
+        headers: {
+            Accept: 'application/json',
+            'X-CSRF-TOKEN':
+                (
+                    document.querySelector(
+                        'meta[name="csrf-token"]',
+                    ) as HTMLMetaElement
+                )?.content ?? '',
+        },
+        credentials: 'same-origin',
+    });
+};
+
+export function useSpotify(): SpotifyData & SpotifyControls {
     const [data, setData] = useState<SpotifyData>(fallbackState);
+    const [isActioning, setIsActioning] = useState(false);
 
     const syncBaseRef = useRef({
         progressMs: 0,
@@ -72,49 +94,37 @@ export function useSpotify() {
         syncedAt: 0,
     });
 
-    useEffect(() => {
-        const fetchTrack = async () => {
-            try {
-                const response = await fetch('/widgets/spotify', {
-                    headers: {
-                        Accept: 'application/json',
-                    },
-                    credentials: 'same-origin',
-                });
+    const fetchTrack = useCallback(async () => {
+        try {
+            const response = await fetch('/widgets/spotify', {
+                headers: { Accept: 'application/json' },
+                credentials: 'same-origin',
+            });
 
-                if (!response.ok) {
-                    return;
-                }
+            if (!response.ok) return;
 
-                const json = (await response.json()) as {
-                    data?: SpotifyData;
-                };
+            const json = (await response.json()) as { data?: SpotifyData };
+            const normalized = normalizeSpotifyData(json.data ?? null);
 
-                const normalized = normalizeSpotifyData(json.data ?? null);
+            syncBaseRef.current = {
+                progressMs: normalized.progress_ms,
+                durationMs: normalized.duration_ms,
+                isPlaying: normalized.is_playing,
+                syncedAt: Date.now(),
+            };
 
-                syncBaseRef.current = {
-                    progressMs: normalized.progress_ms,
-                    durationMs: normalized.duration_ms,
-                    isPlaying: normalized.is_playing,
-                    syncedAt: Date.now(),
-                };
-
-                setData(normalized);
-            } catch (error) {
-                console.error('Failed to load Spotify track', error);
-            }
-        };
-
-        fetchTrack();
-        const interval = setInterval(fetchTrack, 15000);
-
-        return () => clearInterval(interval);
+            setData(normalized);
+        } catch {}
     }, []);
 
     useEffect(() => {
-        if (!window.Echo) {
-            return;
-        }
+        fetchTrack();
+        const interval = setInterval(fetchTrack, 15000);
+        return () => clearInterval(interval);
+    }, [fetchTrack]);
+
+    useEffect(() => {
+        if (!window.Echo) return;
 
         const channel = window.Echo.channel('spotify');
 
@@ -131,36 +141,50 @@ export function useSpotify() {
             setData(normalized);
         });
 
-        return () => {
-            channel.stopListening('.track.updated');
-        };
+        return () => channel.stopListening('.track.updated');
     }, []);
 
     useEffect(() => {
         const tick = setInterval(() => {
             setData((prev) => {
-                if (!syncBaseRef.current.isPlaying) {
-                    return prev;
-                }
+                if (!syncBaseRef.current.isPlaying) return prev;
 
                 const elapsedMs = Date.now() - syncBaseRef.current.syncedAt;
-
                 const nextProgress = Math.min(
                     syncBaseRef.current.progressMs + elapsedMs,
                     syncBaseRef.current.durationMs,
                 );
 
-                return {
-                    ...prev,
-                    progressMs: nextProgress,
-                    durationMs: syncBaseRef.current.durationMs,
-                    isPlaying: syncBaseRef.current.isPlaying,
-                };
+                return { ...prev, progress_ms: nextProgress };
             });
         }, 1000);
 
         return () => clearInterval(tick);
     }, []);
 
-    return data;
+    const togglePlay = useCallback(async () => {
+        setIsActioning(true);
+        const action = data.is_playing ? 'pause' : 'play';
+        setData((prev) => ({ ...prev, is_playing: !prev.is_playing }));
+        syncBaseRef.current.isPlaying = !data.is_playing;
+        await spotifyAction(action);
+        setTimeout(fetchTrack, 500);
+        setIsActioning(false);
+    }, [data.is_playing, fetchTrack]);
+
+    const next = useCallback(async () => {
+        setIsActioning(true);
+        await spotifyAction('next');
+        setTimeout(fetchTrack, 800);
+        setIsActioning(false);
+    }, [fetchTrack]);
+
+    const previous = useCallback(async () => {
+        setIsActioning(true);
+        await spotifyAction('previous');
+        setTimeout(fetchTrack, 800);
+        setIsActioning(false);
+    }, [fetchTrack]);
+
+    return { ...data, togglePlay, next, previous, isActioning };
 }

@@ -1,11 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests\DonationContribution;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
-class StoreDonationContributionRequest extends FormRequest
+final class StoreDonationContributionRequest extends FormRequest
 {
     /**
      * Determine if the user is authorized to make this request.
@@ -35,7 +37,7 @@ class StoreDonationContributionRequest extends FormRequest
             'amount' => [
                 'required',
                 'numeric',
-                'gt:0'
+                'gt:0',
             ],
         ];
     }

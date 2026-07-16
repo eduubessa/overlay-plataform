@@ -1,12 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Services\TwitchService;
 use Illuminate\Http\Request;
 
-class TwitchAuthController extends Controller
+final class TwitchAuthController extends Controller
 {
     public function __construct(TwitchService $twitch)
     {

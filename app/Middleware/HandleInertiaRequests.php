@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Http\Controllers\Middleware;
+namespace App\Middleware;
 
 use Illuminate\Http\Request;
 use Inertia\Middleware;

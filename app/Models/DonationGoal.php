@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -8,13 +10,14 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-class DonationGoal extends Model
+final class DonationGoal extends Model
 {
     /** @use HasFactory<\Database\Factories\DonationGoalFactory> */
     use HasFactory, HasUuids, SoftDeletes;
 
-    protected $keyType = "string";
     public $incrementing = false;
+
+    protected $keyType = 'string';
 
     protected $fillable = [
         'streamer_id',
@@ -38,7 +41,10 @@ class DonationGoal extends Model
 
     public function getPercentageAttribute(): float
     {
-        if ($this->target_amount <= 0) return 0;
+        if ($this->target_amount <= 0) {
+            return 0;
+        }
+
         return ($this->current_amount / $this->target_amount) * 100;
     }
 }

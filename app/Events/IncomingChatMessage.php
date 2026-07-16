@@ -1,16 +1,15 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Events;
 
 use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\InteractsWithSockets;
-use Illuminate\Broadcasting\PresenceChannel;
-use Illuminate\Broadcasting\PrivateChannel;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
-class IncomingChatMessage
+final class IncomingChatMessage
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
@@ -19,7 +18,7 @@ class IncomingChatMessage
      */
     public function __construct(
         public array $message
-    ) { }
+    ) {}
 
     /**
      * Get the channels the event should broadcast on.
@@ -35,6 +34,6 @@ class IncomingChatMessage
 
     public function broadcastAs(): string
     {
-        return "message.new";
+        return 'message.new';
     }
 }

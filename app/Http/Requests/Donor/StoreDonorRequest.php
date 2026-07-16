@@ -1,11 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Requests\Donor;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
-class StoreDonorRequest extends FormRequest
+final class StoreDonorRequest extends FormRequest
 {
     /**
      * Determine if the user is authorized to make this request.

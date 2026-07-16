@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -8,13 +10,14 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-class DonationContribution extends Model
+final class DonationContribution extends Model
 {
     /** @use HasFactory<\Database\Factories\DonationContributionFactory> */
     use HasFactory, HasUuids, SoftDeletes;
 
-    protected $keyType = "string";
     public $incrementing = false;
+
+    protected $keyType = 'string';
 
     protected $fillable = [
         'donor_id',

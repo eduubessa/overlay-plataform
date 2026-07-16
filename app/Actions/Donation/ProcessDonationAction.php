@@ -15,7 +15,6 @@ use Ramsey\Uuid\Math\RoundingMode;
 
 final readonly class ProcessDonationAction
 {
-
     /**
      * Execute the action.
      */
@@ -25,7 +24,7 @@ final readonly class ProcessDonationAction
         float $amount,
         int $goalId,
     ): DonationContribution {
-        return DB::transaction(function () use($twitchId, $username, $amount, $goalId): DonationContribution {
+        return DB::transaction(function () use ($twitchId, $username, $amount, $goalId): DonationContribution {
             $money = Money::of($amount, 'EUR', null, RoundingMode::HALF_UP);
             $decimalAmount = $money->getAmount()->toFloat();
 

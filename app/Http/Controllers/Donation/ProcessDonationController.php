@@ -1,15 +1,16 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Controllers\Donation;
 
 use App\Actions\Donation\ProcessDonationAction;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\DonationContribution\StoreDonationContributionRequest;
 use App\Http\Resources\DonationResource;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-class ProcessDonationController extends Controller
+final class ProcessDonationController extends Controller
 {
     /**
      * Handle the incoming request.
